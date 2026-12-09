@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {loader} from './shopping-loader.mjs';
-const {decide,initialFlow,feedback}=loader()('lib/shopping/flow.ts');
+const {decideIntent:decide,initialFlow,feedback}=loader()('lib/shopping/flow.ts');
 test('meeting link requests create a room with selected product even during quantity collection',()=>{
  for(const text of ['Where is my meeting link?','Send me the meeting link','Can you give me a call link?','मुझे मीटिंग लिंक चाहिए']) {
   const result=decide({...initialFlow,productId:'headphones',phase:'AWAITING_QUANTITY'},text);

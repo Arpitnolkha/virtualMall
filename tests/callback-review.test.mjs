@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { loader } from './shopping-loader.mjs';
-const { decide, initialFlow, feedback } = loader()('lib/shopping/flow.ts');
+const { decideIntent:decide, initialFlow, feedback } = loader()('lib/shopping/flow.ts');
 
 test('saved callback cannot be falsely cancelled by voice', () => {
   const flow = { ...initialFlow, productId: 'headphones', handoff: 'SCHEDULED' };
@@ -41,4 +41,13 @@ test('explicit India timezone is applied before resolving tomorrow', () => {
   assert.equal(result.time,'10:30');
   assert.equal(result.timezone,'Asia/Kolkata');
   assert.equal(scheduleInstant(result,now.getTime()),Date.parse('2026-10-18T05:00:00Z'));
+});
+
+test('callback confirmation submits the visible form fields rather than a stale draft',()=>{
+ const forms=[];let saved;
+ const jsx=(type,props)=>{if(type==='form')forms.push(props);return props;};
+ const load=loader({react:{useRef:()=>({current:null}),useEffect(){}},'react/jsx-runtime':{jsx,jsxs:jsx}}, {}, {FormData:class {constructor(values){this.values=values;}get(key){return this.values[key];}}});
+ load('components/shopping/ShoppingControls.tsx').default({shop:{flow:{handoff:'SCHEDULE_REQUESTED',phase:'PRODUCT_EXPLORATION',productId:'headphones'},draft:{date:'',time:'',timezone:'UTC'},schedule:async d=>{saved=d;},editDraft(){},cancel(){}}});
+ forms[0].onSubmit({preventDefault(){},currentTarget:{date:'2026-12-10',time:'15:00',timezone:'Asia/Kolkata'}});
+ assert.deepEqual(JSON.parse(JSON.stringify(saved)),{date:'2026-12-10',time:'15:00',timezone:'Asia/Kolkata'});
 });

@@ -29,6 +29,7 @@ export function useShopping(onExplore: () => void) {
     const current = useRef(initialFlow), ledger = useRef(new ActionLedger()), generation = useRef(0), pendingKey = useRef('');
     const snapshot = useRef({ mall, cart, onExplore, draft });
     useEffect(() => { snapshot.current = { mall, cart, onExplore, draft }; }, [mall, cart, onExplore, draft]);
+    useEffect(() => () => { generation.current++; }, []);
     const update = useCallback((next: ShoppingFlow) => { current.current = next; setFlow(next); }, []);
     const selected = useCallback((id: string) => { generation.current++; inFlight.current = false; setBusy(false); setAfterSpeech(null); setMeeting(null); setCallback(null); setNotice(''); setError(''); pendingKey.current = ''; setDraft(d => ({ ...d, date: '', time: '' })); update({ ...initialFlow, productId: id, language: current.current.language }); }, [update]);
     const say = useCallback(async (code: FeedbackCode, name = '', quantity = 0) => {
@@ -45,11 +46,12 @@ export function useShopping(onExplore: () => void) {
         }
         return false;
     }, []);
-    const schedule = useCallback(async () => {
+    const schedule = useCallback(async (submitted?: ScheduleDraft) => {
         if (inFlight.current || current.current.handoff !== 'SCHEDULE_REQUESTED')
             return;
         const f = current.current;
-        const requestDraft = snapshot.current.draft;
+        const requestDraft = submitted ?? snapshot.current.draft;
+        if (submitted) { snapshot.current.draft = submitted; setDraft(submitted); }
         try {
             scheduleInstant(requestDraft);
         }
@@ -63,7 +65,7 @@ export function useShopping(onExplore: () => void) {
         setBusy(true);
         setError('');
         try {
-            const response = await fetch('/api/handoff/schedule', { method: 'POST', signal: AbortSignal.timeout(15000), headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...requestDraft, productId: f.productId, reason: f.reason, actionId: key, confirmed: true }) });
+            const response = await fetch('/api/handoff/schedule', { method: 'POST', signal: AbortSignal.timeout(15000), headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...requestDraft, productId: f.productId, reason: f.reason, briefing: {reason: f.helpReason, language: f.language}, actionId: key, confirmed: true }) });
             if (!response.ok)
                 throw new Error();
             const saved = await response.json();
@@ -125,7 +127,7 @@ export function useShopping(onExplore: () => void) {
                     if (version === generation.current)
                         setAfterSpeech({ type: 'explore', heard: false });
                 }
-                else {
+                else if (version === generation.current) {
                     snapshot.current.onExplore();
                     update({ ...current.current, phase: 'PRODUCT_EXPLORATION' });
                 }
@@ -143,13 +145,51 @@ export function useShopping(onExplore: () => void) {
             case 'CONFIRM_SCHEDULE':
                 await schedule();
                 break;
+            case 'CREATE_PHONE_HANDOFF': {
+                inFlight.current = true; setBusy(true);
+                update({ ...decision.flow, handoff: 'CONNECTING' });
+                let phone: { id: string; key: string } | null = null;
+                try {
+                    const response = await fetch('/api/phone', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'create', productId: decision.flow.productId, briefing: {reason: decision.flow.helpReason, language: decision.flow.language} }) });
+                    const result = await response.json();
+                    if (!response.ok) throw new Error(result.error || 'Phone support is unavailable.');
+                    phone = result;
+                    sessionStorage.setItem(`phone:${result.id}`, result.key);
+                    if (version !== generation.current) throw new Error('Phone request cancelled.');
+                    const text = decision.flow.language === 'hi' ? 'मैं आपको फोन पर सहायता प्रतिनिधि से जोड़ रही हूँ।' : decision.flow.language === 'hinglish' ? 'Main aapko phone par support representative se connect kar rahi hoon.' : 'I’m connecting you to a support representative by phone.';
+                    setNotice(text);
+                    let announced = false;
+                    if (snapshot.current.mall.voice.phase === 'ready') {
+                        try { await snapshot.current.mall.shoppingFeedback(text); announced = true; }
+                        catch { /* The visible transfer notice remains available; voice failure must not block human help. */ }
+                    }
+                    if (announced) {
+                        // Wait for speech start and completion, with a bounded fallback.
+                        const until = Date.now() + 12000;
+                        let heard = false;
+                        while (Date.now() < until && version === generation.current) {
+                            if (snapshot.current.mall.voice.agentSpeaking) heard = true;
+                            else if (heard) break;
+                            await new Promise(resolve => setTimeout(resolve, 150));
+                        }
+                    }
+                    if (version !== generation.current) throw new Error('Phone request cancelled.');
+                    await snapshot.current.mall.disconnectVoice();
+                    if (version !== generation.current) throw new Error('Phone request cancelled.');
+                    router.push(`/phone/${result.id}`);
+                } catch (e) {
+                    if (phone) void fetch('/api/phone', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'end', ...phone }) }).catch(() => {});
+                    if (version === generation.current) { update({ ...decision.flow, handoff: 'FAILED' }); setError(e instanceof Error ? e.message : 'Phone support is unavailable.'); }
+                } finally { if (version === generation.current) { inFlight.current = false; setBusy(false); } }
+                break;
+            }
             case 'CREATE_INSTANT_HANDOFF': {
                 inFlight.current = true;
                 setBusy(true);
                 update({ ...decision.flow, handoff: 'CONNECTING' });
                 const key = pendingKey.current ||= id;
                 try {
-                    const response = await fetch('/api/meetings', { method: 'POST', signal: AbortSignal.timeout(15000), headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ choice: 'now', actionId: key, productId: decision.flow.productId, quantity: snapshot.current.cart.state.items.find(p => p.productId === decision.flow.productId)?.quantity ?? 0, reason: decision.flow.reason }) });
+                    const response = await fetch('/api/meetings', { method: 'POST', signal: AbortSignal.timeout(15000), headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ choice: 'now', actionId: key, productId: decision.flow.productId, quantity: snapshot.current.cart.state.items.find(p => p.productId === decision.flow.productId)?.quantity ?? 0, reason: decision.flow.reason, briefing: {reason: decision.flow.helpReason, language: decision.flow.language} }) });
                     if (!response.ok)
                         throw new Error();
                     const result = await response.json();
@@ -161,7 +201,7 @@ export function useShopping(onExplore: () => void) {
                     const spoken = await say('meeting');
                     if (version !== generation.current) return;
                     if (spoken) setAfterSpeech({ type: 'meeting', url: result.joinUrl, heard: false });
-                    else if (!navigating.current) { navigating.current = true; await snapshot.current.mall.disconnectVoice(); router.push(result.joinUrl); }
+                    else if (!navigating.current) { navigating.current = true; try { await snapshot.current.mall.disconnectVoice(); if (version === generation.current) router.push(result.joinUrl); } finally { navigating.current = false; } }
                 }
                 catch {
                     if (version === generation.current) {
@@ -215,7 +255,8 @@ export function useShopping(onExplore: () => void) {
             }
             else if (afterSpeech.url && !navigating.current) {
                 navigating.current = true;
-                void snapshot.current.mall.disconnectVoice().then(() => { router.push(afterSpeech.url!); });
+                const version = generation.current;
+                void snapshot.current.mall.disconnectVoice().then(() => { if (version === generation.current) router.push(afterSpeech.url!); }).catch(() => { if (version === generation.current) setError('Could not end Maya’s session. Please try joining again.'); }).finally(() => { navigating.current = false; });
             }
         }, 1200);
         return () => clearTimeout(timer);
@@ -223,11 +264,13 @@ export function useShopping(onExplore: () => void) {
     const joinMeeting = async () => { if (meeting && !navigating.current) {
         navigating.current = true;
         setAfterSpeech(null);
-        await mall.disconnectVoice();
-        router.push(meeting.joinUrl);
+        const version = generation.current;
+        try { await mall.disconnectVoice(); if (version === generation.current) router.push(meeting.joinUrl); }
+        catch { if (version === generation.current) setError('Could not end Maya’s session. Please try joining again.'); }
+        finally { navigating.current = false; }
     } };
-    const editDraft = (next: ScheduleDraft) => { pendingKey.current = ''; snapshot.current.draft = next; setDraft(next); };
-    const cancel = useCallback(() => { generation.current++; inFlight.current = false; setBusy(false); setAfterSpeech(null); setMeeting(null); snapshot.current.draft = { ...snapshot.current.draft, date: '', time: '' }; setDraft(snapshot.current.draft); update({ ...current.current, handoff: 'NONE', phase: 'PRODUCT_EXPLORATION' }); setNotice(''); setError(''); pendingKey.current = ''; }, [update]);
+    const editDraft = (patch: Partial<ScheduleDraft>) => { const next = { ...snapshot.current.draft, ...patch }; pendingKey.current = ''; snapshot.current.draft = next; setDraft(next); };
+    const cancel = useCallback(() => { generation.current++; inFlight.current = false; setBusy(false); setAfterSpeech(null); setMeeting(null); snapshot.current.draft = { ...snapshot.current.draft, date: '', time: '' }; setDraft(snapshot.current.draft); update({ ...current.current, handoff: 'NONE', phase: 'PRODUCT_EXPLORATION', helpReason: undefined, callType: undefined, requestedTiming: undefined }); setNotice(''); setError(''); pendingKey.current = ''; }, [update]);
     return { callback, cartVisible, hideCart: () => setCartVisible(false), flow, notice, error, busy, draft, editDraft, meeting, joinMeeting, handle, selected, schedule, sheet, setSheet, cancel,
         explore: () => { setSheet(null); onExplore(); } };
 }

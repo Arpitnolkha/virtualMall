@@ -98,3 +98,13 @@ test('stalled RTC startup reaches an error and releases the pending connect prom
   f.join.resolve(); await tick(); await f.c.dispose();
   assert.equal(f.statuses.some(s=>s.phase==='ready'),false);
 });
+test('handoff speech waits for context acknowledgement and rejects superseded selection',async()=>{
+ class Avatar {}
+ const {AgoraConversationController}=loader({'@/lib/avatar/anamShopkeeper':{AnamShopkeeperController:Avatar}})('lib/agora/conversation.ts');
+ const c=new AgoraConversationController({status(){},avatar(){},video(){},timing(){}},false);
+ const calls=[];c.ready=true;c.contextBusy=true;c.api=async d=>calls.push(d);
+ const pending=c.shoppingFeedback('Phone or video?');
+ assert.equal(calls.length,0);c.contextBusy=false;await pending;assert.equal(calls.length,1);
+ c.contextBusy=true;const stale=c.shoppingFeedback('Old question');c.version++;c.contextBusy=false;
+ await assert.rejects(stale,/selection changed/);assert.equal(calls.length,1);
+});

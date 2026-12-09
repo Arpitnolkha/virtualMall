@@ -2102,3 +2102,40 @@ main.showroom-experience{max-width:none;width:100%;height:100dvh;margin:0;paddin
 .schedule-confirm-dialog button[type=submit],.schedule-confirm-dialog button:not([type]) { background:#28634b; }
 .schedule-confirm-dialog button:disabled { opacity:.6;cursor:wait; }
 .schedule-confirm-dialog { pointer-events:auto; }
+
+.handoff-briefing { padding:16px 20px; border:1px solid #fff6; border-radius:20px; background:#efe4d018; color:inherit; overflow-wrap:anywhere; }
+.handoff-briefing h2 { font-size:1.15rem; margin:0 0 8px; }
+.handoff-briefing p { margin:0 0 8px; }
+
+/* Phone support: a calm audio lounge over the same edge-to-edge showroom. */
+.phone-page .phone-lounge{flex:1;display:grid;place-items:center;padding:36px 16px;}
+.phone-call-card{width:min(640px,100%);padding:38px 40px 28px;text-align:center;border:1px solid #fff7;border-radius:32px;background:linear-gradient(145deg,#b6a58a55,#252e27b8);backdrop-filter:blur(26px) saturate(115%);-webkit-backdrop-filter:blur(26px) saturate(115%);box-shadow:inset 0 1px 1px #fff6,0 24px 80px #0004;}
+.phone-call-card>.eyebrow{font:10px/1.5 Arial,sans-serif;letter-spacing:.2em;color:#ead8b7;}
+.phone-page .phone-call-card h1{font-size:clamp(28px,3vw,40px);margin:22px 0 14px;letter-spacing:-.025em;}
+.phone-status{font:16px/1.6 Georgia,serif;max-width:430px;margin:0 auto;color:#fff8e9;min-height:26px;}
+.phone-context{font:13px/1.5 Arial,sans-serif;color:#e4d5c2;margin:12px 0 26px;}
+.phone-participants{display:flex;justify-content:center;align-items:center;gap:25px;padding:20px 4px;border-block:1px solid #fff3;font-size:17px;}
+.phone-participants small{margin-top:5px;font:11px/1.5 Arial,sans-serif;color:#e1d6c6;}
+.phone-privacy{margin:22px 0 10px;font:12px/1.6 Arial,sans-serif;color:#f0dfc1;}
+.phone-privacy>span{margin-right:6px;color:#d8bc89;}.phone-privacy.is-live>span{color:#94e2b5;}
+.phone-page .phone-sound{border:0;background:transparent;padding:8px 12px;font:12px/1.5 Arial,sans-serif;color:#f3dfbb;}
+.phone-page .phone-call-card .meeting-toolbar{margin:20px auto 18px;width:fit-content;max-width:100%;background:#ffffff0b;padding:8px;}
+.phone-page .phone-call-card .meeting-end{background:#823d326e;min-width:112px;}
+.phone-call-card .phone-footnote{font:11px/1.7 Arial,sans-serif;max-width:380px;margin:14px auto 0;color:#dfd6c8;}
+.phone-return{display:inline-block;color:#fff1d9;text-underline-offset:4px;padding:8px;}
+.phone-call-card [role=alert]{margin-top:18px;}
+@media(max-width:600px){.phone-page .phone-lounge{padding:24px 0;}.phone-call-card{padding:28px 20px 24px;border-radius:26px;}.phone-participants{gap:16px;font-size:15px;}}
+@media(prefers-reduced-transparency:reduce){.phone-call-card{background:#403e32;backdrop-filter:none;}}
+
+.phone-voice-wave{position:relative;isolation:isolate;width:240px;height:170px;margin:18px auto 12px;perspective:600px;}
+.phone-voice-wave svg{position:relative;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 0 5px #b5e8d844);transform:rotate(-12deg);}
+.phone-voice-wave path{transform-origin:120px 85px;animation:phone-ribbon-flow 4.8s ease-in-out infinite alternate;}
+.phone-wave-halo{position:absolute;inset:15% 13%;border-radius:50%;background:radial-gradient(ellipse,#b7e4ce1f,transparent 70%);filter:blur(14px);}
+.phone-wave-reflection{position:absolute;bottom:0;left:25%;width:50%;height:10px;border-radius:50%;background:#bcdfcd30;filter:blur(10px);}
+.phone-voice-wave.is-live path{animation-duration:2.3s;}
+.phone-voice-wave.is-live svg{filter:drop-shadow(0 0 7px #b5e8d86b);}
+.phone-voice-wave.is-settled{opacity:.65;}
+.phone-voice-wave.is-settled path{animation:none;}
+@keyframes phone-ribbon-flow{from{transform:translateY(-3px) scaleY(.86) skewY(-5deg);}to{transform:translateY(3px) scaleY(1.1) skewY(5deg);}}
+@media(max-width:600px){.phone-voice-wave{width:210px;height:148px;margin:16px auto 10px;}}
+@media(prefers-reduced-motion:reduce){.phone-voice-wave path{animation:none;}}

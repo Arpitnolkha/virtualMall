@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {loader} from './shopping-loader.mjs';
-const {decide,initialFlow}=loader()('lib/shopping/flow.ts');
+const {decideIntent:decide,initialFlow}=loader()('lib/shopping/flow.ts');
 const selected={...initialFlow,productId:'headphones'};
 test('keep exploring exits a pending, failed or scheduled handoff without another timing prompt',()=>{
  for(const handoff of ['AWAITING_TIMING_CHOICE','FAILED','SCHEDULE_REQUESTED','SCHEDULED']) {

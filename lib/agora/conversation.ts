@@ -277,6 +277,12 @@ export class AgoraConversationController {
     }
   }
   async shoppingFeedback(text: string) {
+    const version = this.version;
+    // A just-selected product may still be applying its context. Wait without
+    // replaying a speech request, and never speak for a superseded selection.
+    for (let attempt = 0; attempt < 50 && (!this.ready || this.contextBusy) && !this.disposed && version === this.version; attempt++)
+      await new Promise(resolve => setTimeout(resolve, 100));
+    if (version !== this.version) throw new Error("Product selection changed.");
     if (!this.ready || this.contextBusy || this.disposed) throw new Error("Maya is not ready.");
     await this.api({ action: "shopping-feedback", text, version: this.version });
   }

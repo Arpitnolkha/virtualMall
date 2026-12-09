@@ -12,6 +12,7 @@ interface Info {
         name: string;
         listedPrice: number;
     } | null;
+    briefing?: {reason: string; language: string};
     quantity: number;
     reason: string;
     expiresAt: number;
@@ -98,6 +99,7 @@ export default function MeetingRoom({ id }: {
     } };
     return <main className="commerce-page meeting-page" style={{ backgroundImage: `linear-gradient(#21170f33,#21170f55),url("${background}")` }}><section className="commerce-card meeting-card"><nav className="meeting-topbar" aria-label="Meeting navigation"><a href="/mall" className="meeting-brand">Maya’s <span>✳</span></a><span>YOUR PERSONAL SHOPPING EXPERIENCE</span><button onClick={() => void leave()}>← Back to showroom</button></nav><header className="meeting-heading"><div><span className="eyebrow">PERSONAL ASSISTANCE</span><h1>A conversation, just for you.</h1></div><p>{info?.product ? `${info.product.name} · ${money(info.product.listedPrice)} · Cart quantity ${info.quantity}` : 'Showroom assistance'} · {info?.reason === 'pricing' ? 'Pricing discussion' : 'Human help'}</p></header>
  <p className="meeting-status" role="status">{state === 'CONNECTED' ? (users.length ? 'Another participant is connected.' : 'Waiting for a team member to join…') : state === 'RECONNECTING' ? 'Reconnecting…' : state === 'CONNECTING' ? 'Connecting to the meeting…' : 'Join when you’re ready. Camera and microphone access will be requested.'}</p>
+ {info?.briefing && <aside className="handoff-briefing" aria-label="Customer handoff summary"><h2>Handoff summary</h2><p>{info.briefing.reason}</p><small>Customer-provided reason · Conversation language: {{en:'English',hi:'Hindi',hinglish:'Hindi and English'}[info.briefing.language] || info.briefing.language}</small></aside>}
  <div className="meeting-grid">{users.map(u => <Video key={String(u.uid)} track={u.videoTrack} label={`Participant ${u.uid}`}/>)}{!users.length && <div className="meeting-video meeting-waiting"><div className="meeting-welcome"><span className="meeting-person" aria-hidden="true">◯</span><h2>A little help, face to face.</h2><p>No representative is connected yet.<br />You can stay in this waiting room or return to the showroom.</p></div><span>Your product specialist</span></div>}<Video track={cameraOn ? camera : undefined} label="You"/></div>
  {error && <p role="alert">{error}</p>}
  <div className="shopping-actions meeting-toolbar" role="group" aria-label="Call controls">{state === 'PREVIEW' || state === 'DISCONNECTED' ? <button className="meeting-join" disabled={!info} onClick={() => void join()}>Join meeting</button> : <><button aria-pressed={!micOn} disabled={state !== 'CONNECTED'} onClick={() => void toggle('mic')}>{micOn ? 'Mute' : 'Unmute'}</button><button aria-pressed={!cameraOn} disabled={state !== 'CONNECTED'} onClick={() => void toggle('camera')}>{cameraOn ? 'Camera off' : 'Camera on'}</button><button disabled={state !== 'CONNECTED'} onClick={() => session.current?.resumeAudio()}>Enable audio</button></>}

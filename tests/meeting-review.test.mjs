@@ -2,6 +2,17 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {loader} from './shopping-loader.mjs';
 const tick=()=>new Promise(r=>setImmediate(r));
+test('late token renewal cannot recreate a released participant slot',()=>{
+ const {DemoHandoffRepository}=loader()('lib/handoff/repository.ts');
+ const repo=new DemoHandoffRepository();const m=repo.create('test-meeting',null,0,'human-help');
+ const original=repo.participant(m.id,'first');
+ assert.equal(repo.participant(m.id,'first',true).uid,original.uid);
+ repo.release(m.id,'first');
+ assert.throws(()=>repo.participant(m.id,'first',true),/SESSION_EXPIRED/);
+ assert.equal(m.participants.size,0);
+ repo.participant(m.id,'second');repo.participant(m.id,'third');
+ assert.equal(m.participants.size,2);
+});
 function roomFixture() {
  const buttons=[],effects=[],requests=[],routes=[];
  let finishJoin,joins=0;
@@ -32,12 +43,12 @@ test('media controls reject unavailable or disposed devices instead of reporting
  await s.dispose();await assert.rejects(s.setMic(true),/Microphone unavailable/);await assert.rejects(s.setCamera(true),/Camera unavailable/);
 });
 test('ordinary words do not accidentally trigger price negotiation',()=>{
- const {decide,initialFlow}=loader()('lib/shopping/flow.ts');
+ const {decideIntent:decide,initialFlow}=loader()('lib/shopping/flow.ts');
  for(const text of ['Is it ideal for school?','I am dealing with a noisy room']) assert.equal(decide({...initialFlow,productId:'headphones'},text).action,null);
  assert.equal(decide(initialFlow,'Can I get a discount?').action.type,'OFFER_HUMAN_HANDOFF');
 });
 test('product questions with numbers never add to cart while quantity is pending',()=>{
- const {decide,initialFlow}=loader()('lib/shopping/flow.ts');
+ const {decideIntent:decide,initialFlow}=loader()('lib/shopping/flow.ts');
  const flow={...initialFlow,productId:'headphones',phase:'AWAITING_QUANTITY'};
  for(const text of ['Is it suitable for a 2 year old?','Does it last 20 hours','What is the price?']) {
   const result=decide(flow,text);assert.equal(result.action,null);assert.equal(result.flow.phase,'AWAITING_QUANTITY');

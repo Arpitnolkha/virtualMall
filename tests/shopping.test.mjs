@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { loader } from './shopping-loader.mjs';
 const load=loader();
-const {decide,initialFlow,quantityOf,ActionLedger,feedback}=load('lib/shopping/flow.ts');
+const {decideIntent:decide,initialFlow,quantityOf,ActionLedger,feedback}=load('lib/shopping/flow.ts');
 const {emptyCart,addItem,restoreCart,cartTotal,itemCount,updateQuantity}=load('lib/shopping/cart.ts');
 const {parseSchedule,scheduleInstant}=load('lib/shopping/schedule.ts');
 const selected={...initialFlow,productId:'headphones'};

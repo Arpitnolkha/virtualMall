@@ -25,8 +25,9 @@ export async function POST(request: Request, { params }: Context) { try {
     }
     if (d.action !== 'join' && d.action !== 'renew')
         throw new Error('BAD_REQUEST');
-    const { m, uid } = handoffRepository.participant(id, key);
-    return reply({ appId: requireConfiguration().appId, channel: m.channel, uid, token: tokenFor({ channel: m.channel, uid }), expiresAt: m.expiresAt });
+    const { appId } = requireConfiguration();
+    const { m, uid } = handoffRepository.participant(id, key, d.action === 'renew');
+    return reply({ appId, channel: m.channel, uid, token: tokenFor({ channel: m.channel, uid }), expiresAt: m.expiresAt });
 }
 catch (e) {
     return failure(e);

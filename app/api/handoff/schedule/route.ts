@@ -15,7 +15,7 @@ export async function POST(request: Request) { try {
     catch {
         return reply({ error: 'Please confirm a valid future date, time and timezone.' }, 400);
     }
-    const saved = handoffRepository.request(requestKey(d.actionId), draft, productId(d.productId), handoffReason(d.reason));
+    const saved = handoffRepository.request(requestKey(d.actionId), draft, productId(d.productId), handoffReason(d.reason), d.briefing);
     return reply({ id: saved.id, status: saved.status, date: saved.date, time: saved.time, timezone: saved.timezone, productName: products.find(p => p.id === saved.productId)?.name ?? null, demo: true });
 }
 catch (e) {

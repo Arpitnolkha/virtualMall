@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {loader} from './shopping-loader.mjs';
 const load=loader();
-const {decide,initialFlow}=load('lib/shopping/flow.ts');
+const {decideIntent:decide,initialFlow}=load('lib/shopping/flow.ts');
 const {parseSchedule}=load('lib/shopping/schedule.ts');
 test('product and gift questions do not accidentally create human meetings',()=>{
  for(const text of ['I want headphones for calls','I need this for a team meeting','Is this suitable for someone aged 10?','Does it support calls?','Can I get this for a person who travels?']) {
