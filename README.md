@@ -91,8 +91,13 @@ public/serverless use, replace this store with shared durable storage and a dura
 hang-up/lease worker, add authenticated shopper admission and distributed rate
 limits, and verify webhook delivery and real Vobiz audio. Do not remove the Vercel
 guard without these changes. A process restart loses tracking; the gateway duration
-limit still applies to established calls. This integration has mocked tests but
-has not yet been validated with live PSTN credentials.
+limit still applies to established calls. Automated PSTN tests use mocks.
+
+In manual calls with live Agora PSTN and Vobiz credentials, the phone recipient
+confirmed hearing the full briefing followed by two-way audio, including a Hindi
+handoff. The shopper also confirmed that the waiting tone stopped. These checks
+covered the successful call path on one setup. They did not independently verify
+that no microphone audio reached the phone during the briefing.
 
 API reference: https://github.com/AgoraIO-Solutions/pstn-doc#outbound
 
@@ -102,4 +107,4 @@ Maya collects a short customer-provided reason (or accepts “skip”), retains 
 
 Video meeting participants see the selected product, cart quantity, reason and conversation language in the meeting page. Anyone holding the demo meeting link can see this context; production needs authenticated representative access.
 
-Phone handoffs generate a short spoken note with the existing Murf key/voice before dialing. The browser joins RTC with its microphone unpublished. After the phone answers, an Agora buffer audio track publishes the briefing to the representative without playing it locally. Only after playback finishes is the customer's microphone published and remote audio played locally. An audio-generation or playback failure does not silently skip the briefing: the call is stopped. This is application-managed media gating, not a native gateway whisper parameter or a separate server audio bot. The browser must stay open. No additional Vobiz configuration is required for this implementation. Live verification must confirm the representative hears the entire note, customer speech is withheld during it, and two-way audio starts afterward.
+Phone handoffs generate a short spoken note with the existing Murf key/voice before dialing. The browser joins RTC with its microphone unpublished. After the phone answers, an Agora buffer audio track publishes the briefing to the representative without playing it locally. Only after playback finishes is the customer's microphone published and remote audio played locally. An audio-generation or playback failure does not silently skip the briefing: the call is stopped. This is application-managed media gating, not a native gateway whisper parameter or a separate server audio bot. The browser must stay open. No additional Vobiz configuration is required for this implementation. Before deploying, repeat the live test with your own credentials. Speak a test phrase during the briefing and confirm the representative hears the full note without the phrase. Then verify two-way audio and test interrupted playback, cancellation, and hang-up from both ends.
